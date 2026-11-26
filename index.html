@@ -464,12 +464,17 @@ document.addEventListener('focusin',e=>{const t=e.target;if(t&&t.hasAttribute&&t
 document.addEventListener('focusout',()=>setTimeout(npSync,80));
 
 /* ============ المندوب ============ */
+const wlt=u=>(+u.credit||0)-(+u.used||0),walAv=u=>Math.max(0,wlt(u));
+const balOf=o=>o.via==='bal'?(o.bal!=null?+o.bal:(o.amount||0)+(o.fee||0)):0;
+const wcls=v=>v<0?'text-rose-600':v>0?'text-emerald-600':'';
+const balStrip=(u,me0)=>`<div class="grid grid-cols-3 gap-2 text-center"><div class="rounded-xl bg-rose-50 dark:bg-rose-400/10 px-2 py-2"><div class="text-[11px] opacity-60">${me0?'عليك':'عليه'}</div><div class="num font-extrabold text-rose-600">${f(u.used)}</div></div><div class="rounded-xl bg-emerald-50 dark:bg-emerald-400/10 px-2 py-2"><div class="text-[11px] opacity-60">${me0?'ليك':'ليه'}</div><div class="num font-extrabold text-emerald-600">${f(u.credit)}</div></div><div class="rounded-xl bg-slate-100 dark:bg-white/10 px-2 py-2"><div class="text-[11px] opacity-60">${me0?'محفظتك':'المحفظة'} (الفرق)</div><div class="num font-extrabold ${wcls(wlt(u))}">${f(wlt(u))}</div></div></div>`;
+const balLine=u=>`عليه <b class="num text-rose-600">${f(u.used)}</b> · ليه <b class="num text-emerald-600">${f(u.credit)}</b> · المحفظة <b class="num ${wcls(wlt(u))}">${f(wlt(u))}</b>`;
 const avail=u=>u.ajelOn?Math.max(0,(u.limit||0)-(u.used||0)):0;
 function ordCard(o){
   const mine=o.from===me.id,m=kmeta(o),k=o.kind;let rows='';
   if(k==='deposit'){
     m.l=mine?'توريد':'توريد وصلك';
-    rows=kv('الطريقة',MN[o.method]+(o.via==='fawry'?' (سحب بفوري)':''))+kv(mine?'المستفيد':'من',mine?(o.target!==o.from?esc(o.targetName||o.target):'لنفسي'):esc(o.fromName))+(mine?kv('الرسوم',`<span class="num">${f(o.fee)} ج.م</span>`)+kv('الإجمالي',`<span class="num">${f((o.amount||0)+(o.fee||0))} ج.م</span>`):'');
+    rows=kv('الطريقة',MN[o.method]+(o.via==='fawry'?' (سحب بفوري)':o.via==='bal'?' (من الرصيد)':''))+kv(mine?'المستفيد':'من',mine?(o.target!==o.from?esc(o.targetName||o.target):'لنفسي'):esc(o.fromName))+(mine?kv('الرسوم',`<span class="num">${f(o.fee)} ج.م</span>`)+kv('الإجمالي',`<span class="num">${f((o.amount||0)+(o.fee||0))} ج.م</span>`):'');
   }else if(k==='withdraw')rows=kv('رقم المحفظة',`<span class="num">${esc(o.wallet)}</span>`);
   else if(k==='adj')rows=kv('نوع العملية','إضافة آجل من الأدمن')+(o.note?kv('سبب',esc(o.note)):'');
   else if(k==='credit')rows=kv('نوع العملية',o.neg?'صرف من رصيدك':'إضافة رصيد من الأدمن')+(o.note?kv('سبب',esc(o.note)):'');
@@ -482,7 +487,7 @@ function homeV(){
     tr=mine.filter(o=>o.from===me.id&&OPEN(o)),inc=mine.filter(o=>OPEN(o)&&o.from!==me.id);
   const tile=(i,t,s,on)=>`<button onclick="${on}" class="card flex items-center gap-4 w-full text-right active:scale-[.98] transition"><span class="tic">${ic(i)}</span><span class="flex-1"><b class="text-lg block">${t}</b><span class="text-sm opacity-60">${s}</span></span><span class="opacity-30">${ic('chev')}</span></button>`;
   const closed=`<div class="card text-center step"><div class="trk-ic no">${ic('lock')}</div><h2 class="text-xl font-extrabold mt-3">الموقع مقفول حالياً</h2><p class="text-sm opacity-70 mt-1">استقبال الطلبات متوقف مؤقتاً، والصفحة هتتحدث لوحدها أول ما يتفتح تاني.</p></div>`;
-  return head('أهلاً بيك')+((u.ajelOn||u.used>0)?`<div class="mt-4 bg-white rounded-2xl p-4 text-ink flex items-center justify-between"><div><div class="text-xs opacity-60">رصيد الآجل المستحق عليك${u.ajelOn?'':' (الآجل متوقف)'}</div><div class="num text-3xl font-extrabold">${f(u.used)} <span class="text-sm">ج.م</span></div></div><button class="btn s" ${u.used>0&&!cl?'':'disabled style="opacity:.4"'} onclick="startPay()">سداد</button></div>`:'')+(u.credit>0?`<div class="mt-3 bg-white rounded-2xl p-4 text-ink"><div class="text-xs opacity-60">رصيد ليك عند الأدمن</div><div class="num text-3xl font-extrabold text-emerald-600">${f(u.credit)} <span class="text-sm">ج.م</span></div></div>`:'')+`</div>
+  return head('أهلاً بيك')+((u.ajelOn||u.used>0||u.credit>0)?`<div class="mt-4 bg-white rounded-2xl p-4 text-ink"><div class="flex items-center justify-between mb-3"><div class="text-xs opacity-60">حسابك${u.ajelOn?'':' (الآجل متوقف)'}</div>${u.used>0?`<button class="btn s" ${cl?'disabled style="opacity:.4"':''} onclick="startPay()">سداد الآجل</button>`:''}</div>${balStrip(u,1)}<div class="text-[11px] opacity-60 mt-2 text-center">المحفظة = اللي ليك − اللي عليك${walAv(u)>0?' · تقدر تورّد منها من خيار الآجل (بنفس العمولة)':''}</div></div>`:'')+`</div>
   <div class="px-4 space-y-3">${adsV()}${tr.map(o=>`<div class="card text-center"><div class="flex justify-between items-center mb-4"><b>${o.kind==='repay'?'سداد آجل · ':''}${o.kind==='withdraw'?'طلب سحب':f(o.amount)+' ج.م'}</b>${chip(o.status)}</div>${trk(o)}</div>`).join('')}
   ${cl?closed+tile('key','استخراج كلمة مرور طلبات','الصق الرسالة وانسخ كلمة المرور بس',"openPw()"):tile('in','توريد لنفسي','ورّد عهدتك في 3 خطوات',"startWiz('self')")+tile('users','توريد لشخص آخر','ورّد لأي شخص، مسجل أو لا',"startWiz('other')")+tile('key','استخراج كلمة مرور طلبات','الصق الرسالة وانسخ كلمة المرور بس',"openPw()")}
   ${inc.length?`<div class="font-extrabold px-1">طلبات واردة ليك</div>${inc.map(ordCard).join('')}`:''}
@@ -504,17 +509,17 @@ function wizV(){
   if(w.step===2){
     const ms=[['insta','bank','انستا باي',tierTxt('insta')],['wallet','phone','محفظة إلكترونية',tierTxt('wallet')],['ajel','receipt','آجل',tierTxt('ajel')]];
     b=`<h2 class="text-xl font-extrabold mb-1">اختار طريقة السداد</h2><p class="mb-3 opacity-60">المبلغ <b class="num">${f(a)}</b> ج.م</p><div class="space-y-2">`+ms.map(m=>{
-      const x=dsc(m[0],fee(m[0],a)).fe,why=x===null?'المبلغ ده خارج الحدود المتاحة للطريقة دي':m[0]==='ajel'&&!u.ajelOn?'الآجل مش مفعّل لحسابك':'';
-      return `<button ${why?'disabled':''} onclick="w.method='${m[0]}';w.disc='';w.via=w.method==='wallet'&&!U().fawryOn?'tr':'';w.step=3;render()" class="card w-full flex items-center gap-3 text-right ${why?'opacity-40':'border-2 border-transparent hover:border-sun'}"><span class="tic !w-11 !h-11 ${m[0]==='insta'?'insta':''}">${ic(m[1])}</span><span class="flex-1"><b class="block">${m[2]}</b><span class="text-sm opacity-60">${why||m[3]}</span></span>${x!==null&&!why?`<b class="num">+${x}</b>`:''}</button>`}).join('')+`</div>${back('w.step=1;render()')}`;
+      const x=dsc(m[0],fee(m[0],a)).fe,why=x===null?'المبلغ ده خارج الحدود المتاحة للطريقة دي':m[0]==='ajel'&&!u.ajelOn&&walAv(u)<a+(x||0)?'الآجل مش مفعّل لحسابك ورصيد محفظتك مش كفاية':'';
+      return `<button ${why?'disabled':''} onclick="w.method='${m[0]}';w.disc='';w.via=w.method==='wallet'&&!U().fawryOn?'tr':w.method==='ajel'?(U().ajelOn?'aj':'bal'):'';w.step=3;render()" class="card w-full flex items-center gap-3 text-right ${why?'opacity-40':'border-2 border-transparent hover:border-sun'}"><span class="tic !w-11 !h-11 ${m[0]==='insta'?'insta':''}">${ic(m[1])}</span><span class="flex-1"><b class="block">${m[2]}</b><span class="text-sm opacity-60">${why||m[3]}</span></span>${x!==null&&!why?`<b class="num">+${x}</b>`:''}</button>`}).join('')+`</div>${back('w.step=1;render()')}`;
   }
   if(w.step===3){
     const wal=w.method==='wallet',fw=wal&&w.via==='fawry',num=w.method==='insta'?['رقم الفيزا / انستا باي',S().visa]:wal&&w.via==='tr'?['رقم المحفظة',WAL()]:null;
-    const sum=`<div class="rounded-2xl bg-sun/10 p-4 mb-3 text-center"><div class="text-sm opacity-70">الإجمالي المطلوب</div><div class="num text-4xl font-extrabold text-[#e04e00]">${f(a+fe)}</div><div class="text-sm opacity-70">${f(a)} + رسم ${fe} ج.م</div>${dd.code?`<div class="text-xs text-emerald-600 font-bold mt-1">خصم ${dd.pct}% بكود ${esc(dd.code)} (الرسم الأصلي ${dd.base})</div>`:''}</div>${offerBox(a)}`;
+    const sum=`<div class="rounded-2xl bg-sun/10 p-4 mb-3 text-center"><div class="text-sm opacity-70">الإجمالي المطلوب</div><div class="num text-4xl font-extrabold text-[#e04e00]">${f(a+fe)}</div><div class="text-sm opacity-70">${f(a)} + رسم ${fe} ج.م</div>${dd.code?`<div class="text-xs text-emerald-600 font-bold mt-1">خصم ${dd.pct}% بكود ${esc(dd.code)} (الرسم الأصلي ${dd.base})</div>`:''}</div>${offerBox(a)}${w.method==='ajel'&&walAv(u)>0?`<div class="rounded-2xl border-2 border-dashed border-sun p-3 mb-3">${sw(w.via==='bal',"if(w.via==='bal'){if(!U().ajelOn){toast('الآجل مش مفعّل لحسابك، لازم تدفع من الرصيد','err')}else{w.via='aj'}}else{w.via='bal'}render()",'ادفع من رصيد محفظتي')}<div class="text-xs opacity-70">المتاح في المحفظة <b class="num">${f(walAv(u))}</b> ج.م · ${w.via==='bal'?(()=>{const t=a+fe,fb=Math.min(walAv(u),t),r=t-fb;return 'هيتخصم <b class="num">'+f(fb)+'</b> ج.م من رصيدك'+(r>0?' والباقي <b class="num">'+f(r)+'</b> ج.م يتسجّل آجل عليك (عليك تسدده)':' (الطلب كله من رصيدك)')})():'لو قفلته هيتسجّل '+f(a+fe)+' ج.م آجل عليك'}</div></div>`:''}`;
     if(wal&&!w.via)b=`<h2 class="text-xl font-extrabold mb-3">المحفظة الإلكترونية</h2>${sum}<div class="space-y-2">`+[['fawry','phone','سحب بفوري','الأدمن يسحب من محفظتك وهيجيلك SMS من فوري'],['tr','in','تحويل','حوّل بنفسك على رقم محفظة الأدمن']].map(x=>`<button onclick="w.via='${x[0]}';render()" class="card w-full flex items-center gap-3 text-right border-2 border-transparent hover:border-sun"><span class="tic !w-11 !h-11 ${x[0]==='fawry'?'fawry':''}">${ic(x[1])}</span><span class="flex-1"><b class="block">${x[2]}</b><span class="text-sm opacity-60">${x[3]}</span></span></button>`).join('')+`</div>${back('w.step=2;render()')}`;
     else b=`<h2 class="text-xl font-extrabold mb-3">${w.method==='ajel'?'تأكيد الآجل':fw?'بيانات السحب بفوري':'حوّل المبلغ دلوقتي'}</h2>${sum}
     ${num?`<div class="rounded-2xl border-2 border-dashed border-sun p-4 flex items-center justify-between mb-3"><div><div class="text-xs opacity-60">${num[0]}</div><div class="num text-2xl font-extrabold">${esc(num[1])||'لسه مش متحدد'}</div></div>${num[1]?`<button class="btn s" onclick="copy('${esc(num[1])}')">نسخ</button>`:''}</div>${tfPanel()}${shotBox()}<p class="text-sm opacity-70 mb-3">بعد ما تحوّل اضغط "حوّلت، ابعت الطلب".</p>`
     :fw?`<input id="npFw" data-np="int" data-max="11" readonly inputmode="none" class="inp num mb-3" maxlength="11" placeholder="رقم محفظتك 01xxxxxxxxx" value="${esc(w.wallet)}" oninput="w.wallet=this.value"><p class="text-sm mb-3 opacity-80">بعد موافقة الأدمن هيجيلك <b>SMS من فوري</b> على الرقم ده. افتح الرسالة واتبع التعليمات.</p>`
-    :`<p class="text-sm mb-3 opacity-80">الآجل هيتسجّل عليك ${f(a+fe)} ج.م لحد ما تسدده.</p>`}
+    :w.method==='ajel'&&w.via==='bal'?`<p class="text-sm mb-3 opacity-80">الإجمالي ${f(a+fe)} ج.م (${f(a)} + عمولة ${f(fe)}). هيتخصم من رصيدك ${f(Math.min(walAv(u),a+fe))} ج.م والباقي ${f(a+fe-Math.min(walAv(u),a+fe))} ج.م آجل عليك. ولو الأدمن رفض الطلب كله بيرجع زي ما كان.</p>`:`<p class="text-sm mb-3 opacity-80">الآجل هيتسجّل عليك ${f(a+fe)} ج.م لحد ما تسدده.</p>`}
     ${w.k==='other'?`<p class="text-sm mb-3">التوريد لصالح <b>${esc(w.tname)}</b></p>`:''}
     ${num||fw||w.method==='ajel'?`<button class="btn" ${num&&shotNeed(u)&&!w.shot?'disabled style="opacity:.45"':''} data-npgo onclick="sendW()">${num?'حوّلت، ابعت الطلب':fw?'ابعت طلب السحب':'تأكيد وإرسال'}</button>`:''}${back(wal&&u.fawryOn?"w.via='';render()":'w.step=2;render()')}`;
   }
@@ -571,12 +576,19 @@ async function sendW(){if(!siteOpen())return toast('الموقع مقفول حا
   const u=U(),a=+w.amount,m=w.method,dd=dsc(m,fee(m,a)),fe=dd.fe,t=w.k==='other'?w.target:me.id;
   const fw=m==='wallet'&&w.via==='fawry';if(fe===null||(w.k==='other'&&!w.tname.trim()))return toast('بيانات غير صحيحة','err');if(fw&&!u.fawryOn)return toast('السحب بفوري مش مفعّل لحسابك','err');if(fw&&!/^01[0125]\d{8}$/.test(w.wallet))return toast('رقم المحفظة غير صحيح','err');
   if(m==='ajel'){
-    if(!u.ajelOn)return toast('الآجل مش مفعّل لحسابك','err');
-    await D.runTransaction(P('users/'+me.id),c=>{if(c)c.used=(c.used||0)+a+fe;return c});
+    if(w.via==='bal'){
+      let ok=false,fb=0;const tot=a+fe;
+      await D.runTransaction(P('users/'+me.id),c=>{ok=false;fb=0;if(!c)return c;const av=Math.max(0,(c.credit||0)-(c.used||0));fb=Math.min(av,tot);const r=tot-fb;if(r>0&&!c.ajelOn)return c;c.credit=(c.credit||0)-fb;c.used=(c.used||0)+r;ok=true;return c});
+      if(!ok)return toast('الآجل مش مفعّل ورصيدك مش كفاية','err');
+      w.bal=fb;
+    }else{
+      if(!u.ajelOn)return toast('الآجل مش مفعّل لحسابك','err');
+      await D.runTransaction(P('users/'+me.id),c=>{if(c)c.used=(c.used||0)+a+fe;return c});
+    }
   }else if(!fw&&!(m==='insta'?S().visa:WAL()))return toast('رقم التحويل لسه مش متحدد','err');
   if(!fw&&m!=='ajel'&&shotNeed(u)&&!w.shot)return toast('ارفع سكرين التحويل الأول','err');
   if(okPh(w.from)&&w.from!==(u.tfrom||''))D.update(P('users/'+me.id),{tfrom:w.from});w.pin='';
-  const r=D.push(P('orders'));w.oid=r.key;await D.set(r,{kind:'deposit',from:me.id,fromName:u.name,fromOffice:u.office||'',target:t,targetName:w.k==='other'?w.tname.trim().slice(0,40):u.name,amount:a,fee:fe,disc:dd.code||'',shot:w.shot||'',method:m,via:fw?'fawry':'',wallet:fw?w.wallet:'',status:'pending',ts:Date.now()});
+  const r=D.push(P('orders'));w.oid=r.key;await D.set(r,{kind:'deposit',from:me.id,fromName:u.name,fromOffice:u.office||'',target:t,targetName:w.k==='other'?w.tname.trim().slice(0,40):u.name,amount:a,fee:fe,disc:dd.code||'',shot:w.shot||'',method:m,via:fw?'fawry':(m==='ajel'&&w.via==='bal'?'bal':''),bal:(m==='ajel'&&w.via==='bal'?(w.bal||0):0),wallet:fw?w.wallet:'',status:'pending',ts:Date.now()});
   if(dd.code){const dv=(u.disc||{})[dd.code];if(dv&&dv.left>0)dv.left>1?D.update(P('users/'+me.id+'/disc/'+dd.code),{left:dv.left-1}):D.remove(P('users/'+me.id+'/disc/'+dd.code));D.runTransaction(P('users/'+me.id+'/dcnt/'+dd.code),c=>(c||0)+1)}
   ping(S().adminTopic,'🔔 طلب توريد جديد',`${f(a)} ج.م من ${u.name} (${me.id}) — ${MN[m]}`,5);
   w.step=4;render();
@@ -640,18 +652,18 @@ async function aact(id,act){
   const o=DB.orders[id];if(!o)return;
   const okA=o.status==='pending'?['done','rejected','sms']:o.status==='processing'?['done','rejected']:[];
   if(!okA.includes(act))return toast('الإجراء غير متاح','err');
-  if(act==='rejected'&&o.method==='ajel')await D.runTransaction(P('users/'+o.from),c=>{if(c)c.used=Math.max(0,(c.used||0)-o.amount-o.fee);return c});
-  if(act==='done'&&o.method==='ajel')await D.runTransaction(P('users/'+o.from),c=>{if(c)offs(c);return c});
+  if(act==='rejected'&&o.method==='ajel')await D.runTransaction(P('users/'+o.from),c=>{if(c){const b=balOf(o);c.credit=(c.credit||0)+b;c.used=Math.max(0,(c.used||0)-((o.amount||0)+(o.fee||0)-b))}return c});
   if(act==='done'&&o.kind==='repay')await D.runTransaction(P('users/'+o.from),c=>{if(c)c.used=Math.max(0,(c.used||0)-o.amount);return c});
   await D.update(P('orders/'+id),{status:act==='sms'?'processing':act});
 }
 function adminOrd(o){
   const wdw=o.kind==='withdraw',rpy=o.kind==='repay',adj=o.kind==='adj',crd=o.kind==='credit',fw=wdw||o.via==='fawry',open=OPEN(o),m=kmeta(o);
   let rows='';
-  if(!wdw&&!rpy&&!adj&&!crd)rows=kv('الطريقة',MN[o.method]+(o.via==='fawry'?' (سحب بفوري)':''))+kv('الرسوم',`<span class="num">${f(o.fee)} ج.م</span>`)+kv('الإجمالي المطلوب',`<span class="num">${f((o.amount||0)+(o.fee||0))} ج.م</span>`)+(o.disc?kv('كود الخصم',esc(o.disc)):'')+kv('لصالح',o.target===o.from?'نفس المندوب':esc(o.targetName||'—'));
+  if(!wdw&&!rpy&&!adj&&!crd)rows=kv('الطريقة',MN[o.method]+(o.via==='fawry'?' (سحب بفوري)':o.via==='bal'?' (من الرصيد)':''))+kv('الرسوم',`<span class="num">${f(o.fee)} ج.م</span>`)+kv('الإجمالي المطلوب',`<span class="num">${f((o.amount||0)+(o.fee||0))} ج.م</span>`)+(o.disc?kv('كود الخصم',esc(o.disc)):'')+kv('لصالح',o.target===o.from?'نفس المندوب':esc(o.targetName||'—'));
   else if(rpy)rows=kv('النوع',o.manual?'مسجّل يدوي':'طلب سداد من المندوب');
   else if(adj)rows=kv('النوع','إضافة آجل يدوي من الأدمن')+(o.note?kv('سبب',esc(o.note)):'');
   else if(crd)rows=kv('النوع',o.neg?'صرف من رصيد المندوب':'إضافة رصيد للمندوب')+(o.note?kv('سبب',esc(o.note)):'');
+  if(o.via==='bal'){const b=balOf(o),r=(o.amount||0)+(o.fee||0)-b;rows+='<div class="ntc">💼 اتخصم من رصيد المندوب '+f(b)+' ج.م'+(r>0?' · والباقي '+f(r)+' ج.م آجل عليه':' (الطلب كله من رصيده)')+'</div>';}
   const tgt=!wdw&&!rpy&&!crd&&o.target&&o.target!==o.from?idBox('ID المستلم',o.target):'';
   return `<div class="oc ${open?'oc-open':''}">${open&&o.cmp&&!o.cmpAck?'<div class="rounded-xl bg-rose-600 text-white font-extrabold text-sm p-2 mb-2 text-center">🚨 شكوى: المندوب بيقول متوردش منذ <span class="ago num" data-ts="'+o.cmp+'">'+AG(o.cmp)+'</span></div>':''}<div class="flex items-center gap-3"><span class="oi ${m.c}">${ic(m.i)}</span><div class="flex-1 min-w-0"><div class="font-extrabold">${m.l}</div><div class="text-xs opacity-60">${time(o.ts)}</div></div><div class="flex flex-col items-end gap-1">${chip(o.status)}${open?`<span class="num text-[11px] font-extrabold bg-sun text-white rounded-full px-2 py-0.5">دور #${qpos(o).n}</span>`:''}</div></div>
   <div class="amt"><div class="num text-4xl font-extrabold text-[#e04e00]">${o.amount?f(o.amount):'غير محدد'}${o.amount?'<span class="text-base opacity-70"> ج.م</span>':''}</div></div>
@@ -665,14 +677,15 @@ function userCard(x){
     st=x.banned?['محظور','bg-rose-100 text-rose-800 dark:bg-rose-400/15 dark:text-rose-300']:on?['متصل','bg-emerald-100 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-300']:['غير متصل','bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300'],
     tile=(l,v)=>`<div class="rounded-xl bg-slate-50 dark:bg-white/5 px-3 py-2 min-w-0"><div class="text-[11px] opacity-55">${l}</div><div class="text-sm font-bold truncate">${v}</div></div>`;
   return `<div class="uc ${ux[x.id]?'open':''}"><button class="uc-h" onclick="utog(this,'${esc(x.id)}')"><div class="uav">${esc((x.name||'؟').trim().charAt(0))}</div><div class="flex-1 min-w-0"><div class="font-extrabold text-[15px] leading-tight truncate">${esc(x.name)}</div><div class="text-xs opacity-60 truncate"><span class="num">${esc(x.id)}</span> · ${esc(x.office||'—')}${x.used>0?` · <b class="text-rose-600">آجل ${f(x.used)}</b>`:''}</div></div><span class="px-2 py-0.5 rounded-full text-[11px] font-bold inline-flex items-center gap-1 ${st[1]}"><i class="dot" style="width:5px;height:5px"></i>${st[0]}</span><span class="chv opacity-40">${ic('chev')}</span></button>
-  <div class="ustats"><div><span>الموبايل</span><a class="num font-bold" href="tel:${esc(x.phone)}">${esc(x.phone)}</a></div><div><span>آجل مستحق</span><b class="num ${x.used>0?'text-rose-600':''}">${f(x.used)} ج.م</b></div>${x.credit>0?`<div><span>رصيد له</span><b class="num text-emerald-600">${f(x.credit)} ج.م</b></div>`:''}<div><span>التسجيل</span><b>${x.ts?time(x.ts):'—'}</b></div></div>
+  <div class="ustats" style="grid-template-columns:1fr 1fr"><div><span>الموبايل</span><a class="num font-bold" href="tel:${esc(x.phone)}">${esc(x.phone)}</a></div><div><span>التسجيل</span><b>${x.ts?time(x.ts):'—'}</b></div></div>
+  <div class="px-3 py-2 bg-[#fbf8f3] dark:bg-[#1c0f13]" style="border-top:1px solid #f0e7da">${balStrip(x)}</div>
   <div class="ud"><div class="grid grid-cols-2 gap-2 pt-3">${tile('الـ ID',`<span class="num">${esc(x.id)}</span> <button class="text-xs font-bold text-[#e04e00] underline" onclick="copy('${esc(x.id)}')">نسخ</button>`)}${tile('المكتب',esc(x.office||'—'))}</div>
   <button class="btn s dk mt-2" onclick="enterAs('${x.id}')">👁 دخول بحساب المندوب</button>
   <div class="rounded-2xl bg-slate-50 dark:bg-white/5 px-3 mt-2 divide-y divide-slate-200 dark:divide-white/10">${sw(!x.banned,`uset('${x.id}',{banned:${!x.banned}})`,'الحساب نشط')}${sw(!!x.ajelOn,`uset('${x.id}',{ajelOn:${!x.ajelOn}})`,'الآجل')}${sw(!!x.fawryOn,`uset('${x.id}',{fawryOn:${!x.fawryOn}})`,'السحب بفوري')}${sw(shotNeed(x),`uset('${x.id}',{shot:${!shotNeed(x)}})`,'يلزمه سكرين تحويل')}</div>
-  <div class="rounded-2xl bg-slate-50 dark:bg-white/5 p-3 mt-3 space-y-2"><div class="text-xs font-extrabold opacity-70">➕ إضافة آجل على المندوب</div>
+  <div class="rounded-2xl bg-slate-50 dark:bg-white/5 p-3 mt-3 space-y-2"><div class="text-xs font-extrabold opacity-70">➕ إضافة آجل على المندوب (بيزوّد "عليه")</div><div class="text-xs">${balLine(x)}</div>
   <div class="flex gap-2"><input id="adjA${x.id}" type="number" inputmode="decimal" class="inp num !py-2" style="flex:0 0 38%" placeholder="المبلغ"><input id="adjN${x.id}" class="inp !py-2 flex-1" placeholder="سبب (اختياري)"></div>
   <button class="btn s" onclick="addAdj('${x.id}')">تسجيل كآجل عليه</button></div>
-  <div class="rounded-2xl bg-slate-50 dark:bg-white/5 p-3 mt-3 space-y-2"><div class="text-xs font-extrabold opacity-70">💰 رصيد للمندوب (فلوس له) · الحالي: <b class="num text-emerald-600">${f(x.credit)} ج.م</b></div><div class="flex gap-2"><input id="crA${x.id}" type="number" inputmode="decimal" class="inp num !py-2" style="flex:0 0 38%" placeholder="المبلغ"><input id="crN${x.id}" class="inp !py-2 flex-1" placeholder="سبب (اختياري)"></div><div class="grid grid-cols-2 gap-2"><button class="btn s" onclick="addCredit('${x.id}')">إضافة له</button><button class="btn s dk" onclick="addCredit('${x.id}',1)">صرف/خصم من رصيده</button></div></div>
+  <div class="rounded-2xl bg-slate-50 dark:bg-white/5 p-3 mt-3 space-y-2"><div class="text-xs font-extrabold opacity-70">💰 رصيد للمندوب (فلوس له)</div><div class="text-xs">${balLine(x)}</div><div class="flex gap-2"><input id="crA${x.id}" type="number" inputmode="decimal" class="inp num !py-2" style="flex:0 0 38%" placeholder="المبلغ"><input id="crN${x.id}" class="inp !py-2 flex-1" placeholder="سبب (اختياري)"></div><div class="grid grid-cols-2 gap-2"><button class="btn s" onclick="addCredit('${x.id}')">إضافة له</button><button class="btn s dk" onclick="addCredit('${x.id}',1)">صرف/خصم من رصيده</button></div></div>
   <div class="rounded-2xl bg-slate-50 dark:bg-white/5 p-3 mt-3 space-y-2"><div class="text-xs font-extrabold opacity-70">✏️ تعديل بيانات المندوب</div>
   <input id="en${x.id}" class="inp !py-2" placeholder="الاسم" value="${esc(x.name)}">
   <input id="eo${x.id}" class="inp !py-2" placeholder="اسم المكتب" value="${esc(x.office)}">
@@ -692,22 +705,21 @@ async function addAdj(id){
   const a=+(($('#adjA'+id)||{}).value),note=(($('#adjN'+id)||{}).value||'').trim().slice(0,60);
   if(!(a>0))return toast('اكتب مبلغ صحيح','err');
   if(!confirm(`تأكيد تسجيل ${f(a)} ج.م آجل على ${u.name} (${id})؟`+(u.ajelOn?'':'\n(الآجل مش مفعّل لحسابه، هيتسجل عليه المبلغ برضو)')))return;
-  await D.runTransaction(P('users/'+id),c=>{if(c)c.used=(c.used||0)+a;offs(c);return c});
+  await D.runTransaction(P('users/'+id),c=>{if(c)c.used=(c.used||0)+a;return c});
   await D.set(D.push(P('orders')),{kind:'adj',from:id,fromName:u.name,fromOffice:u.office||'',amount:a,note,status:'done',manual:true,ts:Date.now()});
   const e1=$('#adjA'+id),e2=$('#adjN'+id);if(e1)e1.value='';if(e2)e2.value='';
-  toast('تم تسجيل '+f(a)+' ج.م آجل على '+u.name);
+  toast('تم تسجيل '+f(a)+' ج.م آجل على '+u.name+' · المحفظة: '+f(wlt(DB.users[id]||u))+' ج.م');
 }
-const offs=c=>{const m=Math.min(c.used||0,c.credit||0);if(m>0){c.used-=m;c.credit-=m}return c};
 async function addCredit(id,neg){
   const u=DB.users[id];if(!u)return;
   const a=+(($('#crA'+id)||{}).value),note=(($('#crN'+id)||{}).value||'').trim().slice(0,60);
   if(!(a>0))return toast('اكتب مبلغ صحيح','err');
   if(neg&&a>(u.credit||0))return toast('المبلغ أكبر من رصيده ('+f(u.credit||0)+' ج.م)','err');
   if(!confirm(neg?`تأكيد صرف/خصم ${f(a)} ج.م من رصيد ${u.name} (${id})؟`:`تأكيد إضافة ${f(a)} ج.م رصيد لـ ${u.name} (${id})؟`))return;
-  await D.runTransaction(P('users/'+id),c=>{if(c){c.credit=Math.max(0,(c.credit||0)+(neg?-a:a));if(!neg)offs(c)}return c});
+  await D.runTransaction(P('users/'+id),c=>{if(c){c.credit=Math.max(0,(c.credit||0)+(neg?-a:a))}return c});
   await D.set(D.push(P('orders')),{kind:'credit',neg:neg?true:false,from:id,fromName:u.name,fromOffice:u.office||'',amount:a,note,status:'done',manual:true,ts:Date.now()});
   const e1=$('#crA'+id),e2=$('#crN'+id);if(e1)e1.value='';if(e2)e2.value='';
-  const off=neg?0:Math.min(u.used||0,(u.credit||0)+a);toast(neg?'تم خصم '+f(a)+' ج.م من رصيد '+u.name:'تمت إضافة '+f(a)+' ج.م لـ '+u.name+(off>0?' · اتقاص '+f(off)+' ج.م من الآجل':''));
+  const nu=DB.users[id]||u;toast((neg?'تم خصم '+f(a)+' ج.م من رصيد ':'تمت إضافة '+f(a)+' ج.م رصيد لـ ')+u.name+' · المحفظة: '+f(wlt(nu))+' ج.م');
 }
 function udel(id){
   const u=DB.users[id];if(!u)return;
@@ -853,10 +865,10 @@ const spTog=id=>spSet([id],shotNeed(DB.users[id])),spAll=v=>spSet(Object.values(
 
 /* ============ تاب الآجل ============ */
 const aj={q:'',c:''},ajL=()=>{const L=Object.values(DB.users).filter(x=>dgMatch(x,aj.q));return L.length?L.map(x=>repRow(x,!!x.ajelOn,`ajTog('${esc(x.id)}')`)).join(''):emp},ajUp=()=>{const l=$('#ajl');if(l)l.innerHTML=ajL()},ajTog=id=>D.update(P('users/'+id),{ajelOn:!DB.users[id].ajelOn}).then(ajUp);
-const ajCard=x=>`<div class="uc ${ux['a'+x.id]?'open':''}"><button class="uc-h" onclick="utog(this,'a${esc(x.id)}')"><div class="uav">${esc((x.name||'؟').trim().charAt(0))}</div><div class="flex-1 min-w-0 text-right"><div class="font-extrabold truncate">${esc(x.name)}</div><div class="text-xs opacity-60 truncate"><span class="num">${esc(x.id)}</span> · ${esc(x.office||'—')}</div></div><div class="text-left"><div class="num text-lg font-extrabold ${x.used>0?'text-rose-600':''}">${f(x.used)}</div><div class="text-[11px] opacity-60">${x.ajelOn?'ج.م مستحق':'ج.م · غير مفعّل'}</div>${x.credit>0?`<div class="text-[11px] font-bold text-emerald-600">له ${f(x.credit)} ج.م</div>`:''}</div><span class="chv opacity-40">${ic('chev')}</span></button>
-  <div class="ud"><div class="rounded-2xl bg-slate-50 dark:bg-white/5 px-3 mt-3">${sw(!!x.ajelOn,`uset('${x.id}',{ajelOn:${!x.ajelOn}})`,'الآجل مفعّل')}</div>
-  <div class="rounded-2xl bg-slate-50 dark:bg-white/5 p-3 mt-3 space-y-2"><div class="text-xs font-extrabold opacity-70">➕ إضافة آجل</div><div class="flex gap-2"><input id="adjA${x.id}" type="number" inputmode="decimal" class="inp num !py-2" style="flex:0 0 38%" placeholder="المبلغ"><input id="adjN${x.id}" class="inp !py-2 flex-1" placeholder="سبب (اختياري)"></div><button class="btn s" onclick="addAdj('${x.id}')">تسجيل كآجل عليه</button></div>
-  <div class="rounded-2xl bg-slate-50 dark:bg-white/5 p-3 mt-3 space-y-2"><div class="text-xs font-extrabold opacity-70">💰 رصيد للمندوب (فلوس له) · الحالي: <b class="num text-emerald-600">${f(x.credit)} ج.م</b></div><div class="flex gap-2"><input id="crA${x.id}" type="number" inputmode="decimal" class="inp num !py-2" style="flex:0 0 38%" placeholder="المبلغ"><input id="crN${x.id}" class="inp !py-2 flex-1" placeholder="سبب (اختياري)"></div><div class="grid grid-cols-2 gap-2"><button class="btn s" onclick="addCredit('${x.id}')">إضافة له</button><button class="btn s dk" onclick="addCredit('${x.id}',1)">صرف/خصم من رصيده</button></div></div>
+const ajCard=x=>`<div class="uc ${ux['a'+x.id]?'open':''}"><button class="uc-h" onclick="utog(this,'a${esc(x.id)}')"><div class="uav">${esc((x.name||'؟').trim().charAt(0))}</div><div class="flex-1 min-w-0 text-right"><div class="font-extrabold truncate">${esc(x.name)}</div><div class="text-xs opacity-60 truncate"><span class="num">${esc(x.id)}</span> · ${esc(x.office||'—')}</div></div><div class="text-left"><div class="num text-lg font-extrabold ${x.used>0?'text-rose-600':''}">${f(x.used)}</div><div class="text-[11px] opacity-60">${x.ajelOn?'ج.م مستحق':'ج.م · غير مفعّل'}</div>${x.credit>0||x.used>0?`<div class="text-[11px] font-bold ${wcls(wlt(x))}">ليه ${f(x.credit)} · محفظة ${f(wlt(x))}</div>`:''}</div><span class="chv opacity-40">${ic('chev')}</span></button>
+  <div class="ud"><div class="mt-3">${balStrip(x)}</div><div class="rounded-2xl bg-slate-50 dark:bg-white/5 px-3 mt-3">${sw(!!x.ajelOn,`uset('${x.id}',{ajelOn:${!x.ajelOn}})`,'الآجل مفعّل')}</div>
+  <div class="rounded-2xl bg-slate-50 dark:bg-white/5 p-3 mt-3 space-y-2"><div class="text-xs font-extrabold opacity-70">➕ إضافة آجل (بيزوّد "عليه")</div><div class="text-xs">${balLine(x)}</div><div class="flex gap-2"><input id="adjA${x.id}" type="number" inputmode="decimal" class="inp num !py-2" style="flex:0 0 38%" placeholder="المبلغ"><input id="adjN${x.id}" class="inp !py-2 flex-1" placeholder="سبب (اختياري)"></div><button class="btn s" onclick="addAdj('${x.id}')">تسجيل كآجل عليه</button></div>
+  <div class="rounded-2xl bg-slate-50 dark:bg-white/5 p-3 mt-3 space-y-2"><div class="text-xs font-extrabold opacity-70">💰 رصيد للمندوب (فلوس له)</div><div class="text-xs">${balLine(x)}</div><div class="flex gap-2"><input id="crA${x.id}" type="number" inputmode="decimal" class="inp num !py-2" style="flex:0 0 38%" placeholder="المبلغ"><input id="crN${x.id}" class="inp !py-2 flex-1" placeholder="سبب (اختياري)"></div><div class="grid grid-cols-2 gap-2"><button class="btn s" onclick="addCredit('${x.id}')">إضافة له</button><button class="btn s dk" onclick="addCredit('${x.id}',1)">صرف/خصم من رصيده</button></div></div>
   <div class="rounded-2xl bg-slate-50 dark:bg-white/5 p-3 mt-3 space-y-2"><div class="text-xs font-extrabold opacity-70">💵 تسجيل سداد</div><div class="flex gap-2 items-center"><input id="pa${x.id}" type="number" inputmode="decimal" class="inp num !py-2" placeholder="المبلغ المسدّد"><button class="btn s" onclick="payIn('${x.id}')">تسجيل</button>${x.used>0?`<button class="btn s dk" onclick="payIn('${x.id}',1)">كامل</button>`:''}</div></div></div></div>`;
 const ajcL=()=>{const q=(aj.c||'').trim();let L=Object.values(DB.users);L=q?L.filter(x=>dgMatch(x,q)):L.filter(x=>x.used>0||x.credit>0||x.ajelOn);L.sort((a,b)=>(b.used||0)-(a.used||0)||String(a.name).localeCompare(String(b.name),'ar'));return L.length?L.slice(0,40).map(ajCard).join(''):'<div class="card text-center opacity-70 py-6 text-sm">'+(q?'مفيش مندوب بالاسم ده.':'مفيش مناديب عليهم آجل أو مفعّل لهم. ابحث عن أي مندوب عشان تسجّل عليه.')+'</div>'};
 const ajcUp=()=>{const l=$('#ajc');if(l)l.innerHTML=ajcL()};
